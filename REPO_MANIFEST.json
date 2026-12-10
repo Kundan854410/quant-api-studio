@@ -1,0 +1,30 @@
+{
+  "name": "quant-api-studio",
+  "product": "QuantStudio API",
+  "description": "Quantrinity's open-source API testing and developer workbench",
+  "domain": "studio.quantrinity.in",
+  "license": "MIT",
+  "upstream": {
+    "repo": "hoppscotch/hoppscotch",
+    "url": "https://github.com/hoppscotch/hoppscotch",
+    "license": "MIT",
+    "forkedFromCommit": "f690151"
+  },
+  "ports": {
+    "web": 3030
+  },
+  "identity": {
+    "provider": "QuantID",
+    "issuer": "https://id.quantmail.in/oidc"
+  },
+  "ai": {
+    "provider": "QuantI",
+    "baseUrl": "https://ai.quantrinity.in/v1"
+  },
+  "governance": {
+    "licenseFile": "LICENSE",
+    "noticesFile": "NOTICES.txt",
+    "envExample": ".env.quantrinity.example",
+    "ci": ".github/workflows/quant-ci.yml"
+  }
+}

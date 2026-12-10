@@ -1,0 +1,71 @@
+name: Quant CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quant-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  governance:
+    name: Governance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Required files present
+        run: |
+          for f in LICENSE NOTICES.txt REPO_MANIFEST.json .env.quantrinity.example; do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+          done
+          grep -q "MIT License" LICENSE
+          grep -q "hoppscotch/hoppscotch" NOTICES.txt
+
+      - name: Validate JSON
+        run: |
+          node -e 'for (const f of ["REPO_MANIFEST.json","package.json"]) { JSON.parse(require("fs").readFileSync(f,"utf8")); console.log("ok", f) }'
+
+      - name: Whitespace check
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          git diff --check "origin/${{ github.base_ref }}" HEAD
+
+  test:
+    name: Test
+    needs: governance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup environment
+        run: cp .env.example .env
+
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 10
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          DATABASE_URL: postgresql://postgres:testpass@localhost:5432/hoppscotch
+          DATA_ENCRYPTION_KEY: "12345678901234567890123456789012"
+
+      - name: Run tests
+        run: pnpm test
